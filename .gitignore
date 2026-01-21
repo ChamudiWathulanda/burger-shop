@@ -1,0 +1,14 @@
+node_modules/
+vendor/
+.env
+.env.local
+.env.*.local
+dist/
+build/
+.DS_Store
+.vscode/
+.idea/
+*.log
+storage/logs/
+storage/framework/
+bootstrap/cache/
