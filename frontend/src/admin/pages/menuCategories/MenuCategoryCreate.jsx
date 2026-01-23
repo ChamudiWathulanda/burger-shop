@@ -3,6 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/AdminLayout';
 import toast from 'react-hot-toast';
 
+// keep `Field` stable across renders to avoid remounting inputs (prevents cursor/focus loss)
+const Field = ({ label, required, error, children }) => (
+  <div className="space-y-2">
+    <div className="flex items-center justify-between">
+      <label className="text-sm font-semibold text-orange-800">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+      {error && <span className="text-xs font-medium text-red-500">{error}</span>}
+    </div>
+    {children}
+  </div>
+);
+
 export default function MenuCategoryCreate() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -11,7 +24,16 @@ export default function MenuCategoryCreate() {
     is_active: true,
     sort_order: 0,
   });
+
+  const [touched, setTouched] = useState({
+    name: false,
+    image: false,
+    sort_order: false,
+  });
+
   const [loading, setLoading] = useState(false);
+
+  const nameValid = formData.name.trim().length >= 2;
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -21,8 +43,17 @@ export default function MenuCategoryCreate() {
     }));
   };
 
+  const markTouched = (name) => setTouched((p) => ({ ...p, [name]: true }));
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched({ name: true, image: true, sort_order: true });
+
+    if (!nameValid) {
+      toast.error("Please fix the form errors first.", { icon: "✕" });
+      return;
+    }
+
     setLoading(true);
     try {
       const token = localStorage.getItem('admin_token');
@@ -32,7 +63,11 @@ export default function MenuCategoryCreate() {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          name: formData.name.trim(),
+          image: formData.image.trim(),
+        }),
       });
       if (!res.ok) throw new Error('Failed to create');
       toast.success('Category created successfully!', { icon: '✓' });
@@ -46,50 +81,68 @@ export default function MenuCategoryCreate() {
 
   return (
     <AdminLayout>
-      <div className="max-w-2xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-orange-600">Create Menu Category</h1>
-          <p className="text-sm text-orange-500 mt-2">Add a new category to your menu</p>
+      <div className="p-6 max-w-3xl mx-auto">
+        {/* Header */}
+        <div className="mb-8 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 to-orange-100 p-6 shadow-sm">
+          <h1 className="text-3xl font-bold text-orange-700">Create Menu Category</h1>
+          <p className="text-sm text-orange-600 mt-2">
+            Add a new category to your menu
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg border-2 border-orange-200 p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-semibold text-orange-700 mb-2">Category Name *</label>
+        {/* Card */}
+        <div className="bg-white rounded-2xl shadow-sm border border-orange-100 overflow-hidden">
+          <div className="px-6 py-4 border-b border-orange-100 bg-orange-50">
+            <p className="text-sm font-semibold text-orange-700">Category Information</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            <Field
+              label="Category Name"
+              required
+              error={touched.name && !nameValid ? "Name must be at least 2 characters" : ""}
+            >
               <input
                 type="text"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                placeholder="e.g., Appetizers"
+                onBlur={() => markTouched("name")}
                 required
-                className="w-full px-4 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:border-orange-500 transition-colors"
+                className={`w-full px-4 py-3 rounded-xl border bg-white text-orange-900 outline-none transition
+                  ${touched.name && !nameValid ? "border-red-300 focus:ring-2 focus:ring-red-200" : "border-orange-200 focus:ring-2 focus:ring-orange-200 focus:border-orange-400"}
+                `}
+                placeholder="e.g., Appetizers"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="block text-sm font-semibold text-orange-700 mb-2">Image URL</label>
+            <Field
+              label="Image URL"
+            >
               <input
-                type="text"
+                type="url"
                 name="image"
                 value={formData.image}
                 onChange={handleChange}
+                onBlur={() => markTouched("image")}
+                className="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-orange-900 outline-none transition focus:ring-2 focus:ring-orange-200 focus:border-orange-400"
                 placeholder="https://example.com/image.jpg"
-                className="w-full px-4 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:border-orange-500 transition-colors"
               />
-            </div>
+              {formData.image && (
+                <img src={formData.image} alt="Preview" className="mt-3 h-20 w-20 object-cover rounded-xl border border-orange-200" />
+              )}
+            </Field>
 
-            <div>
-              <label className="block text-sm font-semibold text-orange-700 mb-2">Sort Order</label>
+            <Field label="Sort Order">
               <input
                 type="number"
                 name="sort_order"
                 value={formData.sort_order}
                 onChange={handleChange}
                 min="0"
-                className="w-full px-4 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:border-orange-500 transition-colors"
+                className="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-orange-900 outline-none transition focus:ring-2 focus:ring-orange-200 focus:border-orange-400"
               />
-            </div>
+            </Field>
 
             <div className="flex items-center gap-3">
               <input
@@ -98,25 +151,28 @@ export default function MenuCategoryCreate() {
                 name="is_active"
                 checked={formData.is_active}
                 onChange={handleChange}
-                className="w-4 h-4 cursor-pointer"
+                className="w-4 h-4 rounded cursor-pointer"
               />
-              <label htmlFor="is_active" className="text-sm font-semibold text-orange-700 cursor-pointer">
+              <label htmlFor="is_active" className="text-sm font-semibold text-orange-800 cursor-pointer">
                 Active
               </label>
             </div>
 
-            <div className="flex gap-4 pt-6">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:bg-orange-300 transition-all cursor-pointer font-medium"
+                className={`flex-1 px-6 py-3 rounded-xl font-semibold text-white shadow-sm transition
+                  ${loading ? "bg-orange-400 cursor-not-allowed" : "bg-orange-500 hover:bg-orange-600 cursor-pointer"}
+                `}
               >
-                {loading ? 'Creating...' : 'Create Category'}
+                {loading ? "Creating..." : "Create Category"}
               </button>
+
               <button
                 type="button"
                 onClick={() => navigate('/admin/menu-categories')}
-                className="px-6 py-3 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-all cursor-pointer font-medium"
+                className="flex-1 px-6 py-3 rounded-xl font-semibold bg-orange-100 text-orange-700 hover:bg-orange-200 transition cursor-pointer"
               >
                 Cancel
               </button>

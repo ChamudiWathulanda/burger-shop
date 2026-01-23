@@ -11,6 +11,14 @@ use App\Http\Controllers\Api\Admin\MenuCategoryController;
 use App\Http\Controllers\Api\Admin\MenuItemController;
 use App\Http\Controllers\Api\Admin\ProductController;
 use App\Http\Controllers\Api\Admin\PromotionController;
+use App\Http\Controllers\Api\PublicReservationController;
+
+
+use Illuminate\Http\Request;
+
+Route::options('{any}', function () {
+    return response()->json([], 204);
+})->where('any', '.*');
 
 
 Route::prefix('admin')->group(function () {
@@ -69,7 +77,9 @@ Route::prefix('admin')->group(function () {
 
 // Public order place (customer)
 Route::post('orders', [PublicOrderController::class, 'store'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
     ->name('orders.store');
+
 
 // Public menu
 Route::get('menu/categories', [PublicMenuController::class, 'categories'])
@@ -90,3 +100,6 @@ Route::prefix('admin')->group(function () {
 
     });
 });
+
+Route::post('reservations', [PublicReservationController::class, 'store'])
+    ->name('reservations.store');

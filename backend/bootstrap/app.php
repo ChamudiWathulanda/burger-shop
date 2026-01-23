@@ -13,9 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
-        //
-    })
+   ->withMiddleware(function (Middleware $middleware): void {
+    // ✅ Our dev CORS middleware (guaranteed)
+    $middleware->append(\App\Http\Middleware\DevCors::class);
+
+    // (optional) keep Laravel default too
+    $middleware->append(\Illuminate\Http\Middleware\HandleCors::class);
+})
+
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if ($request->is('api/*')) {
@@ -24,4 +29,5 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 401);
             }
         });
-    })->create();
+    })
+    ->create();

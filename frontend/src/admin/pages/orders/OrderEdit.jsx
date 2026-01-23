@@ -3,11 +3,50 @@ import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/AdminLayout';
 import toast from 'react-hot-toast';
 
+/** ✅ Reusable Confirm Modal */
+const ConfirmModal = ({ open, title, message, confirmText, cancelText, onConfirm, onCancel, loading }) => {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[9999]">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
+      <div className="absolute inset-0 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-orange-100 overflow-hidden animate-[fadeIn_.15s_ease-out]">
+          <div className="p-5 border-b border-orange-100 bg-orange-50">
+            <h3 className="text-lg font-bold text-orange-800">{title}</h3>
+            <p className="text-sm text-orange-700 mt-1">{message}</p>
+          </div>
+          <div className="p-5 flex gap-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={loading}
+              className={`flex-1 px-4 py-2.5 rounded-xl font-semibold bg-orange-100 text-orange-700 hover:bg-orange-200 transition ${loading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+            >
+              {cancelText || "Cancel"}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={loading}
+              className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-white transition ${loading ? "bg-orange-400 cursor-not-allowed" : "bg-orange-500 hover:bg-orange-600 cursor-pointer"}`}
+            >
+              {loading ? "Updating..." : (confirmText || "Update")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default function OrderEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ status: 'pending', notes: '' });
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   useEffect(() => {
     const loadOrder = async () => {
@@ -36,7 +75,11 @@ export default function OrderEdit() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setUpdateModalOpen(true);
+  };
+
+  const confirmUpdate = async () => {
+    setSubmitting(true);
     try {
       const token = localStorage.getItem('admin_token');
       const res = await fetch(`http://localhost:8000/api/admin/orders/${id}`, {
@@ -45,13 +88,14 @@ export default function OrderEdit() {
         body: JSON.stringify(formData),
       });
       if (!res.ok) throw new Error('Failed to update order');
-      toast.success('Order updated', { icon: '✓' });
+      toast.success('Order updated successfully!', { icon: '✓' });
       navigate(`/admin/orders/${id}`);
     } catch (err) {
       console.error(err);
       toast.error(err.message || 'Failed to update order', { icon: '✕' });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
+      setUpdateModalOpen(false);
     }
   };
 
@@ -85,10 +129,22 @@ export default function OrderEdit() {
           </div>
 
           <div className="flex gap-3">
-            <button type="submit" className="px-6 py-2 bg-orange-500 text-white rounded-lg" disabled={loading}>{loading ? 'Updating...' : 'Update Order'}</button>
-            <button type="button" onClick={() => navigate(`/admin/orders/${id}`)} className="px-6 py-2 bg-gray-200 rounded-lg">Cancel</button>
+            <button type="submit" className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 transition" disabled={loading}>{loading ? 'Updating...' : 'Update Order'}</button>
+            <button type="button" onClick={() => navigate(`/admin/orders/${id}`)} className="flex-1 px-6 py-3 bg-orange-100 text-orange-700 rounded-xl font-semibold hover:bg-orange-200 transition">Cancel</button>
           </div>
         </form>
+
+        {/* Update Confirmation Modal */}
+        <ConfirmModal
+          open={updateModalOpen}
+          title="Update Order?"
+          message="Are you sure you want to update this order? This action cannot be undone."
+          confirmText="Update"
+          cancelText="Cancel"
+          loading={submitting}
+          onConfirm={confirmUpdate}
+          onCancel={() => setUpdateModalOpen(false)}
+        />
       </div>
     </AdminLayout>
   );

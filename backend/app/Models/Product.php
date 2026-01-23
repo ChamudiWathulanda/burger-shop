@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Product extends Model
 {
     protected $fillable = [
-        'name','price','image','description','category',
+        'name','price','image','description','category','category_id',
         'is_available','is_new','is_featured'
     ];
 
@@ -17,4 +18,9 @@ class Product extends Model
         'is_new' => 'boolean',
         'is_featured' => 'boolean',
     ];
+
+    public function menuCategory(): BelongsTo
+    {
+        return $this->belongsTo(MenuCategory::class, 'category_id');
+    }
 }

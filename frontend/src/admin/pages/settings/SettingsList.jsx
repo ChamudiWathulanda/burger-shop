@@ -73,26 +73,26 @@ const SettingsList = () => {
 
   return (
     <AdminLayout>
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto p-2 sm:p-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="mb-6 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 to-orange-100 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-orange-600">Shop Settings</h1>
-            <p className="text-sm text-orange-500 mt-1">
+            <h1 className="text-3xl font-bold text-orange-700">Shop Settings</h1>
+            <p className="text-sm text-orange-600 mt-2">
               Manage your restaurant details
             </p>
           </div>
 
-          <div
+          <button
             onClick={() => navigate(`/admin/settings/edit/${s.id}`)}
-            className="px-6 py-2.5 bg-orange-500 text-white rounded-lg cursor-pointer hover:bg-orange-600 transition shadow"
+            className="px-6 py-3 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition cursor-pointer font-semibold shadow-sm"
           >
             Edit Settings
-          </div>
+          </button>
         </div>
 
         {/* Details Card */}
-        <div className="bg-white rounded-xl shadow-md border border-orange-100 p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-orange-200 p-8">
           {/* Cafe name big at top */}
           <div className="mb-6">
             <p className="text-xs font-semibold text-orange-500">Cafe Name</p>
